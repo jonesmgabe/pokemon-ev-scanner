@@ -14,6 +14,12 @@ ET = ZoneInfo("America/New_York")
 
 
 def evaluate(src, card, set_, grader, grade, price, link, prod, cfg, extra=None, variant=""):
+    if price is None:
+        return None
+    try:
+        price = float(price)
+    except (TypeError, ValueError):
+        return None
     if grade is None or not (cfg["min_grade"] <= grade <= cfg["max_grade"]): return None
     fv, basis, ncomps = pcm.fair_value(prod, grade, grader, cfg, variant)
     if not fv or fv < cfg["min_fair_value"]: return None
@@ -49,20 +55,28 @@ def scan(cfg):
         status["PriceCharting Marketplace"] = f"ok: {n} graded {cfg['min_grade']}-{cfg['max_grade']} listings checked"
     except Exception as e:
         status["PriceCharting Marketplace"] = f"error: {e}"
-    # 2) eBay Browse API (key-gated)
+    # 2) eBay Browse API (key-gated) — strict set+number match per watchlist entry
     if ebay.available():
         try:
             n = 0
-            for url in cfg["ebay_watchlist"]:
+            matched = 0
+            for entry in cfg["ebay_watchlist"]:
+                url = entry["product_url"]
                 prod = pc.product(url)
-                h = pc.get(url); t = re.search(r"<title>([^<|]+)", h)
-                name = html.unescape(t.group(1)).replace(" Prices", "").strip() if t else url
-                for it in ebay.search(name + " graded"):
+                card_label = f'{entry["name"]} #{entry["number"]}'
+                for it in ebay.search(ebay.search_query(entry)):
                     n += 1
-                    s = evaluate("eBay", it["title"], name, it["grader"], it["grade"], it["price"], it["url"], prod, cfg,
-                                 {"price_includes_shipping": it["shipping_included"], "comps_url": url, "match": "title search; verify card/variant"})
+                    if it.get("price") is None:
+                        continue
+                    if not ebay.listing_matches(it["title"], entry):
+                        continue
+                    matched += 1
+                    s = evaluate("eBay", card_label, entry["set"], it["grader"], it["grade"], it["price"], it["url"], prod, cfg,
+                                 {"price_includes_shipping": it["shipping_included"], "comps_url": url,
+                                  "match": "exact set+number title match", "listing_title": it["title"]})
                     if s: steals.append(s)
-            status["eBay"] = f"ok: {n} graded listings checked across {len(cfg['ebay_watchlist'])} watchlist cards"
+            status["eBay"] = (f"ok: {n} graded listings fetched, {matched} exact set+number matches "
+                              f"across {len(cfg['ebay_watchlist'])} watchlist cards")
         except Exception as e:
             status["eBay"] = f"error: {e}"
     else:
@@ -73,6 +87,8 @@ def scan(cfg):
                  "130point / PSA pop / eBay sold pages": "403 to automated requests; PriceCharting comps + pop used instead",
                  "Facebook Marketplace": "no API, login-walled, ToS bans scraping -> not feasible"}.items():
         status[k] = v
+    # Never emit steals with a null/missing price
+    steals = [s for s in steals if s.get("list_price") is not None]
     steals.sort(key=lambda s: -s["discount_pct"])
     return steals, status
 

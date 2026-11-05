@@ -38,10 +38,380 @@
     "OTHER": 0.6
   },
   "ebay_watchlist": [
-    "https://www.pricecharting.com/game/pokemon-base-set/charizard-4",
-    "https://www.pricecharting.com/game/pokemon-base-set/blastoise-2",
-    "https://www.pricecharting.com/game/pokemon-base-set/venusaur-15",
-    "https://www.pricecharting.com/game/pokemon-evolving-skies/umbreon-vmax-215"
+    {
+      "name": "Charizard",
+      "set": "Base Set",
+      "set_aliases": [
+        "Base Set",
+        "BaseSet"
+      ],
+      "number": "4/102",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-base-set/charizard-4"
+    },
+    {
+      "name": "Blastoise",
+      "set": "Base Set",
+      "set_aliases": [
+        "Base Set",
+        "BaseSet"
+      ],
+      "number": "2/102",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-base-set/blastoise-2"
+    },
+    {
+      "name": "Venusaur",
+      "set": "Base Set",
+      "set_aliases": [
+        "Base Set",
+        "BaseSet"
+      ],
+      "number": "15/102",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-base-set/venusaur-15"
+    },
+    {
+      "name": "Alakazam",
+      "set": "Base Set",
+      "set_aliases": [
+        "Base Set",
+        "BaseSet"
+      ],
+      "number": "1/102",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-base-set/alakazam-1"
+    },
+    {
+      "name": "Gyarados",
+      "set": "Base Set",
+      "set_aliases": [
+        "Base Set",
+        "BaseSet"
+      ],
+      "number": "6/102",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-base-set/gyarados-6"
+    },
+    {
+      "name": "Mewtwo",
+      "set": "Base Set",
+      "set_aliases": [
+        "Base Set",
+        "BaseSet"
+      ],
+      "number": "10/102",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-base-set/mewtwo-10"
+    },
+    {
+      "name": "Ninetales",
+      "set": "Base Set",
+      "set_aliases": [
+        "Base Set",
+        "BaseSet"
+      ],
+      "number": "12/102",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-base-set/ninetales-12"
+    },
+    {
+      "name": "Raichu",
+      "set": "Base Set",
+      "set_aliases": [
+        "Base Set",
+        "BaseSet"
+      ],
+      "number": "14/102",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-base-set/raichu-14"
+    },
+    {
+      "name": "Zapdos",
+      "set": "Base Set",
+      "set_aliases": [
+        "Base Set",
+        "BaseSet"
+      ],
+      "number": "16/102",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-base-set/zapdos-16"
+    },
+    {
+      "name": "Flareon",
+      "set": "Jungle",
+      "set_aliases": [
+        "Jungle"
+      ],
+      "number": "3/64",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-jungle/flareon-3"
+    },
+    {
+      "name": "Jolteon",
+      "set": "Jungle",
+      "set_aliases": [
+        "Jungle"
+      ],
+      "number": "4/64",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-jungle/jolteon-4"
+    },
+    {
+      "name": "Vaporeon",
+      "set": "Jungle",
+      "set_aliases": [
+        "Jungle"
+      ],
+      "number": "12/64",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-jungle/vaporeon-12"
+    },
+    {
+      "name": "Dragonite",
+      "set": "Fossil",
+      "set_aliases": [
+        "Fossil"
+      ],
+      "number": "4/62",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-fossil/dragonite-4"
+    },
+    {
+      "name": "Gengar",
+      "set": "Fossil",
+      "set_aliases": [
+        "Fossil"
+      ],
+      "number": "5/62",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-fossil/gengar-5"
+    },
+    {
+      "name": "Articuno",
+      "set": "Fossil",
+      "set_aliases": [
+        "Fossil"
+      ],
+      "number": "2/62",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-fossil/articuno-2"
+    },
+    {
+      "name": "Dark Charizard",
+      "set": "Team Rocket",
+      "set_aliases": [
+        "Team Rocket"
+      ],
+      "number": "21/82",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-team-rocket/dark-charizard-21",
+      "allow_keywords": [
+        "Dark"
+      ]
+    },
+    {
+      "name": "Lugia",
+      "set": "Neo Genesis",
+      "set_aliases": [
+        "Neo Genesis"
+      ],
+      "number": "9/111",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-neo-genesis/lugia-9"
+    },
+    {
+      "name": "Umbreon VMAX",
+      "set": "Evolving Skies",
+      "set_aliases": [
+        "Evolving Skies"
+      ],
+      "number": "215/203",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-evolving-skies/umbreon-vmax-215",
+      "allow_keywords": [
+        "VMAX"
+      ]
+    },
+    {
+      "name": "Rayquaza VMAX",
+      "set": "Evolving Skies",
+      "set_aliases": [
+        "Evolving Skies"
+      ],
+      "number": "218/203",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-evolving-skies/rayquaza-vmax-218",
+      "allow_keywords": [
+        "VMAX"
+      ]
+    },
+    {
+      "name": "Charizard VSTAR",
+      "set": "Brilliant Stars",
+      "set_aliases": [
+        "Brilliant Stars"
+      ],
+      "number": "174/172",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-brilliant-stars/charizard-vstar-174",
+      "allow_keywords": [
+        "VSTAR"
+      ]
+    },
+    {
+      "name": "Giratina V",
+      "set": "Lost Origin",
+      "set_aliases": [
+        "Lost Origin"
+      ],
+      "number": "186/196",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-lost-origin/giratina-v-186"
+    },
+    {
+      "name": "Charizard ex",
+      "set": "Scarlet & Violet 151",
+      "set_aliases": [
+        "151",
+        "Scarlet & Violet 151",
+        "SV151",
+        "S&V 151"
+      ],
+      "number": "199/165",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-scarlet-&-violet-151/charizard-ex-199",
+      "allow_keywords": [
+        "ex"
+      ]
+    },
+    {
+      "name": "Blastoise ex",
+      "set": "Scarlet & Violet 151",
+      "set_aliases": [
+        "151",
+        "Scarlet & Violet 151",
+        "SV151",
+        "S&V 151"
+      ],
+      "number": "200/165",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-scarlet-&-violet-151/blastoise-ex-200",
+      "allow_keywords": [
+        "ex"
+      ]
+    },
+    {
+      "name": "Venusaur ex",
+      "set": "Scarlet & Violet 151",
+      "set_aliases": [
+        "151",
+        "Scarlet & Violet 151",
+        "SV151",
+        "S&V 151"
+      ],
+      "number": "198/165",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-scarlet-&-violet-151/venusaur-ex-198",
+      "allow_keywords": [
+        "ex"
+      ]
+    },
+    {
+      "name": "Umbreon ex",
+      "set": "Prismatic Evolutions",
+      "set_aliases": [
+        "Prismatic Evolutions",
+        "Prismatic"
+      ],
+      "number": "161/131",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-prismatic-evolutions/umbreon-ex-161",
+      "allow_keywords": [
+        "ex",
+        "Evolutions"
+      ]
+    },
+    {
+      "name": "Espeon ex",
+      "set": "Prismatic Evolutions",
+      "set_aliases": [
+        "Prismatic Evolutions",
+        "Prismatic"
+      ],
+      "number": "144/131",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-prismatic-evolutions/espeon-ex-144",
+      "allow_keywords": [
+        "ex",
+        "Evolutions"
+      ]
+    },
+    {
+      "name": "Sylveon ex",
+      "set": "Prismatic Evolutions",
+      "set_aliases": [
+        "Prismatic Evolutions",
+        "Prismatic"
+      ],
+      "number": "156/131",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-prismatic-evolutions/sylveon-ex-156",
+      "allow_keywords": [
+        "ex",
+        "Evolutions"
+      ]
+    },
+    {
+      "name": "Magikarp",
+      "set": "Paldea Evolved",
+      "set_aliases": [
+        "Paldea Evolved"
+      ],
+      "number": "203/193",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-paldea-evolved/magikarp-203"
+    },
+    {
+      "name": "Charizard ex",
+      "set": "Obsidian Flames",
+      "set_aliases": [
+        "Obsidian Flames"
+      ],
+      "number": "223/197",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-obsidian-flames/charizard-ex-223",
+      "allow_keywords": [
+        "ex"
+      ]
+    },
+    {
+      "name": "Pikachu ex",
+      "set": "Surging Sparks",
+      "set_aliases": [
+        "Surging Sparks"
+      ],
+      "number": "238/191",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-surging-sparks/pikachu-ex-238",
+      "allow_keywords": [
+        "ex"
+      ]
+    },
+    {
+      "name": "Bloodmoon Ursaluna ex",
+      "set": "Twilight Masquerade",
+      "set_aliases": [
+        "Twilight Masquerade"
+      ],
+      "number": "216/167",
+      "language": "English",
+      "product_url": "https://www.pricecharting.com/game/pokemon-twilight-masquerade/bloodmoon-ursaluna-ex-216",
+      "allow_keywords": [
+        "ex"
+      ]
+    }
   ],
-  "_condition_id_notes": "9=G1 10=G2 13=G3 14=G4(unverified) 15=G5 16=G6 3=G7 2=G8 5=G9 6=G9.5 7=PSA10 8=BGS10 17=CGC10 18=SGC10 19=CGC10 Pristine 21=TAG10 20/22=unverified (likely BGS10 Black/ACE10); grade+variant always parsed from the listing label"
+  "_condition_id_notes": "9=G1 10=G2 13=G3 14=G4(unverified) 15=G5 16=G6 3=G7 2=G8 5=G9 6=G9.5 7=PSA10 8=BGS10 17=CGC10 18=SGC10 19=CGC10 Pristine 21=TAG10 20/22=unverified (likely BGS10 Black/ACE10); grade+variant always parsed from the listing label",
+  "_ebay_watchlist_notes": "Each entry must include product_url + name + set + number (N/M) + language. Listings must title-match that exact set+number; reprint/other-set keywords are rejected unless allow_keywords/name/set cover them. ~30 cards keeps Browse API use well under 5000/day at a 3h cadence."
 }
