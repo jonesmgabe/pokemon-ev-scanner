@@ -75,10 +75,22 @@ class PC:
             rows = []
             for r in re.findall(r'<tr id="ebay-[^"]*">(.*?)</tr>', body, re.S):
                 d = re.search(r'<td class="date">([^<]+)</td>', r)
-                t = re.search(r'<a[^>]*class="js-ebay-completed-sale"[^>]*>(.*?)</a>', r, re.S) or re.search(r'<td class="title">.*?<a[^>]*>(.*?)</a>', r, re.S)
+                a = re.search(r'<a[^>]*class="js-ebay-completed-sale"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', r, re.S) \
+                    or re.search(r'<a[^>]*href="([^"]+)"[^>]*class="js-ebay-completed-sale"[^>]*>(.*?)</a>', r, re.S)
+                t = a or re.search(r'<td class="title">.*?<a[^>]*href="([^"]+)"[^>]*>(.*?)</a>', r, re.S)
                 p = re.search(r'class="js-price"[^>]*>\s*\$([\d,]+\.\d\d)', r)
                 if d and p:
-                    rows.append({"date": d.group(1).strip(), "title": html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", t.group(1))).strip()) if t else "", "price": _f(p.group(1))})
+                    title = ""
+                    link = None
+                    if t:
+                        if a or (t.lastindex and t.lastindex >= 2):
+                            link = html.unescape(t.group(1))
+                            title = html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", t.group(2))).strip())
+                        else:
+                            title = html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", t.group(1))).strip())
+                    if link and link.startswith("/"):
+                        link = BASE + link
+                    rows.append({"date": d.group(1).strip(), "title": title, "price": _f(p.group(1)), "link": link})
             if tab in labels: comps[labels[tab]] = rows
         return {"pop": pop, "guide": guide, "comps": comps}
 
@@ -142,5 +154,93 @@ def pop_for(prod, grade, grader, variant=""):
     v = arr[int(grade) - 1]
     return v or None  # 0 = PriceCharting has no pop data for this grade, not a true zero
 
+
+
+
+PEER_GRADERS = ["PSA", "BGS", "CGC", "SGC", "TAG", "ACE"]
+
+
+def _norm_grader(grader):
+    g = (grader or "").upper().replace("BECKETT", "BGS").strip()
+    return g if g in GRADERS or g in PEER_GRADERS else g
+
+
+def _grade_tab(grade):
+    if grade == 10:
+        return None  # grade-10 comps live in per-grader tabs
+    if grade in (9.5,) or grade == int(grade):
+        return f"Grade {_gs(grade)}"
+    return f"Grade {int(grade)}"
+
+
+def _title_matches_grader_grade(title, grader, grade, variant=""):
+    """True when a sold-comp title looks like grader + numeric grade (+ optional variant)."""
+    if not title or not grader:
+        return False
+    t = title.upper().replace("BECKETT", "BGS")
+    gs = _gs(grade)
+    pat = re.compile(rf"\b{re.escape(grader)}\s*(?:[A-Z-]+\s+)?{re.escape(gs)}(?![.\d])")
+    if not pat.search(t):
+        return False
+    if variant:
+        if variant.lower() not in title.lower():
+            return False
+    return True
+
+
+def _rows_for(prod, grade, grader, variant=""):
+    """Sold rows for one grader/grade/variant from already-fetched product comps."""
+    gr = _norm_grader(grader)
+    if grade == 10:
+        if not gr:
+            return []
+        lab = f"{gr} 10" + (f" {variant}" if variant else "")
+        rows = list(prod.get("comps", {}).get(lab, []))
+        # Also accept base "GR 10" tab when variant requested but empty
+        if not rows and variant:
+            rows = [r for r in prod.get("comps", {}).get(f"{gr} 10", [])
+                    if variant.lower() in (r.get("title") or "").lower()]
+        return rows
+    tab = _grade_tab(grade)
+    rows = prod.get("comps", {}).get(tab, [])
+    return [r for r in rows if _title_matches_grader_grade(r.get("title", ""), gr, grade, variant)]
+
+
+def _sale_dict(r):
+    out = {"date": r.get("date"), "price": r.get("price"), "title": r.get("title") or ""}
+    if r.get("link"):
+        out["link"] = r["link"]
+    return out
+
+
+def comp_snapshot(prod, grade, grader, variant="", own_n=5, peer_n=3):
+    """Build own_comps + peer_comps from already-fetched PriceCharting sold data.
+
+    own_comps: up to own_n most recent same grader+grade(+variant) sales.
+    peer_comps: for each other peer grader at the same numeric grade, up to peer_n
+    most recent sales plus that grader's median (no extra HTTP).
+    """
+    gr = _norm_grader(grader)
+    own_rows = _rows_for(prod, grade, gr, variant)[:own_n]
+    own_comps = [_sale_dict(r) for r in own_rows]
+
+    peer_comps = []
+    for other in PEER_GRADERS:
+        if other == gr:
+            continue
+        # Peers: same numeric grade; do not require the steal's 10-variant
+        rows = _rows_for(prod, grade, other, variant="")  # peers: same numeric grade only
+        if not rows:
+            continue
+        sample = rows[:peer_n]
+        prices = [r["price"] for r in rows[: max(peer_n, 8)] if r.get("price") is not None]
+        if not prices:
+            continue
+        peer_comps.append({
+            "grader": other,
+            "median": round(statistics.median(prices), 2),
+            "sales": [_sale_dict(r) for r in sample],
+        })
+    return {"own_comps": own_comps, "peer_comps": peer_comps}
 
 def _f(s): return float(s.replace(",", ""))

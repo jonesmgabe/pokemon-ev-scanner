@@ -29,6 +29,7 @@ def evaluate(src, card, set_, grader, grade, price, link, prod, cfg, extra=None,
     item = {"id": hashlib.sha1(f"{src}|{link}|{price}".encode()).hexdigest()[:16], "source": src, "card": card, "set": set_,
             "grader": grader or "?", "grade": grade, "variant": variant, "pop": pop, "list_price": price, "fair_value": fv,
             "discount_pct": disc, "confidence": basis.split(":")[0], "fair_value_basis": basis, "comps_used": ncomps, "link": link}
+    item.update(pcm.comp_snapshot(prod, grade, grader, variant))
     item.update(extra or {})
     return item if disc >= cfg["min_discount_pct"] else None
 
@@ -93,6 +94,54 @@ def scan(cfg):
     return steals, status
 
 
+def _fmt_grade(s):
+    g = str(s["grade"]).removesuffix(".0")
+    if s.get("variant"):
+        g += " " + s["variant"]
+    return g
+
+
+def _comps_block(s, e):
+    """Compact HTML for own + peer comps under a steal."""
+    own = s.get("own_comps") or []
+    peers = s.get("peer_comps") or []
+    if not own and not peers:
+        return '<p class="m comps-empty">No recent sold comps on PriceCharting for this grade.</p>'
+    parts = ['<div class="comps">']
+    if own:
+        parts.append(f'<div class="comps-col"><div class="comps-h">Own ({e(s.get("grader") or "?")} {_fmt_grade(s)})</div><table class="ct">')
+        parts.append("<tr><th>Date</th><th>Price</th><th>Sale</th></tr>")
+        for c in own:
+            title = e((c.get("title") or "")[:80])
+            price = c.get("price")
+            price_s = f"${price:,.2f}" if isinstance(price, (int, float)) else ""
+            date_s = e(c.get("date") or "")
+            if c.get("link"):
+                sale = f'<a href="{e(c["link"])}" target=_blank title="{title}">{title or "sold"}</a>'
+            else:
+                sale = f'<span title="{title}">{title or "sold"}</span>'
+            parts.append(f"<tr><td>{date_s}</td><td>{price_s}</td><td class=m>{sale}</td></tr>")
+        parts.append("</table></div>")
+    if peers:
+        parts.append('<div class="comps-col"><div class="comps-h">Peer graders (same grade)</div><table class="ct">')
+        parts.append("<tr><th>Grader</th><th>Last sale</th><th>Median</th></tr>")
+        for p in peers:
+            sales = p.get("sales") or []
+            last = sales[0] if sales else {}
+            last_price = last.get("price")
+            last_s = ""
+            if last.get("date") is not None and isinstance(last_price, (int, float)):
+                last_s = f'{e(last["date"])} · ${last_price:,.2f}'
+                if last.get("link"):
+                    last_s = f'<a href="{e(last["link"])}" target=_blank>{last_s}</a>'
+            med = p.get("median")
+            med_s = f"${med:,.2f}" if isinstance(med, (int, float)) else ""
+            parts.append(f'<tr><td>{e(p.get("grader") or "")}</td><td>{last_s}</td><td>{med_s}</td></tr>')
+        parts.append("</table></div>")
+    parts.append("</div>")
+    return "".join(parts)
+
+
 def write_site(out, steals, status, cfg):
     out.mkdir(parents=True, exist_ok=True)
     now = datetime.now(timezone.utc)
@@ -101,21 +150,44 @@ def write_site(out, steals, status, cfg):
            "sources": status, "steals": steals}
     (out / "steals.json").write_text(json.dumps(doc, indent=2))
     e = html.escape
-    rows = "".join(
-        f"<tr><td>{e(s['card'])}</td><td>{e(s['set'])}</td><td>{e(str(s['grade']).removesuffix('.0'))}{' ' + e(s['variant']) if s.get('variant') else ''}</td><td>{e(s['grader'])}</td>"
-        f"<td>{'' if s['pop'] is None else s['pop']}</td><td>${s['list_price']:,.2f}</td><td title=\"{e(s['fair_value_basis'])}\">${s['fair_value']:,.2f}</td>"
-        f"<td><b>{s['discount_pct']}%</b><br><span class=m>{e(s['confidence'])}</span></td><td>{e(s['source'])}</td><td><a href=\"{e(s['link'])}\" target=_blank>listing</a>"
-        f"{' · <a href=%s target=_blank>comps</a>' % e(s['comps_url']) if s.get('comps_url') else ''}</td></tr>" for s in steals) or \
-        "<tr><td colspan=10>No listings meet the steal criteria right now.</td></tr>"
+    cards = []
+    for s in steals:
+        pop = "" if s["pop"] is None else s["pop"]
+        comps_link = f' · <a href="{e(s["comps_url"])}" target=_blank>PC comps</a>' if s.get("comps_url") else ""
+        cards.append(
+            f'<article class="steal">'
+            f'<div class="steal-main">'
+            f'<div><b>{e(s["card"])}</b><br><span class=m>{e(s["set"])}</span></div>'
+            f'<div>{e(_fmt_grade(s))}<br><span class=m>{e(s["grader"])}</span></div>'
+            f'<div>pop {pop}<br><span class=m>{e(s["source"])}</span></div>'
+            f'<div><b>${s["list_price"]:,.2f}</b><br><span class=m title="{e(s["fair_value_basis"])}">fair ${s["fair_value"]:,.2f}</span></div>'
+            f'<div><b>{s["discount_pct"]}%</b> off<br><span class=m>{e(s["confidence"])}</span></div>'
+            f'<div><a href="{e(s["link"])}" target=_blank>listing</a>{comps_link}</div>'
+            f"</div>"
+            f"{_comps_block(s, e)}"
+            f"</article>"
+        )
+    body_steals = "".join(cards) or '<p class=m>No listings meet the steal criteria right now.</p>'
     srcs = "".join(f"<li><b>{e(k)}</b>: {e(v)}</li>" for k, v in status.items())
     c = doc["criteria"]
     (out / "index.html").write_text(f"""<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
-<title>Pokemon Graded +EV Steals</title><style>body{{font-family:system-ui,sans-serif;margin:16px;background:#111;color:#eee}}table{{border-collapse:collapse;width:100%;font-size:14px}}
-td,th{{border-bottom:1px solid #333;padding:6px;text-align:left}}th{{background:#222;position:sticky;top:0}}a{{color:#6cf}}.m{{color:#aaa;font-size:13px}}</style></head><body>
+<title>Pokemon Graded +EV Steals</title><style>
+body{{font-family:system-ui,sans-serif;margin:16px;background:#111;color:#eee}}
+a{{color:#6cf}}.m{{color:#aaa;font-size:13px}}
+.steal{{border:1px solid #333;border-radius:8px;padding:10px 12px;margin:12px 0;background:#181818}}
+.steal-main{{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr 1fr;gap:8px;align-items:start}}
+@media(max-width:800px){{.steal-main{{grid-template-columns:1fr 1fr}}}}
+.comps{{display:flex;flex-wrap:wrap;gap:16px;margin-top:10px}}
+.comps-col{{flex:1;min-width:240px}}
+.comps-h{{font-size:13px;color:#bbb;margin-bottom:4px}}
+.ct{{border-collapse:collapse;width:100%;font-size:12px}}
+.ct td,.ct th{{border-bottom:1px solid #333;padding:3px 6px;text-align:left}}
+.ct th{{color:#aaa;font-weight:600}}
+</style></head><body>
 <h1>Pokemon Graded +EV Steals</h1><p class=m>Updated {now.astimezone(ET):%Y-%m-%d %I:%M %p} ET · {len(steals)} steals · grades {c['min_grade']}-{c['max_grade']}, pop &le; {c['max_pop']} (PSA/CGC where known; filter skipped when unknown),
 &ge;{c['min_discount_pct']}% below fair value, fair value &ge; ${c['min_fair_value']} · <a href=steals.json>steals.json</a></p>
-<div style="overflow-x:auto"><table><tr><th>Card</th><th>Set</th><th>Grade</th><th>Grader</th><th>Pop</th><th>List</th><th>Est. fair</th><th>Discount</th><th>Source</th><th>Link</th></tr>{rows}</table></div>
-<p class=m>Fair value = median of recent same-grader same-grade eBay sold comps (via PriceCharting); else PriceCharting grade guide &times; grader haircut (hover the value for its basis). Pop = PSA/CGC population from PriceCharting. Always verify the card, variant, and slab before buying.</p>
+{body_steals}
+<p class=m>Fair value = median of recent same-grader same-grade eBay sold comps (via PriceCharting); else PriceCharting grade guide &times; grader haircut. Own comps = last sales of this grader/grade; peer comps = other graders at the same numeric grade (median of recent sales). Always verify the card, variant, and slab before buying.</p>
 <h3>Sources</h3><ul class=m>{srcs}</ul></body></html>""")
 
 
