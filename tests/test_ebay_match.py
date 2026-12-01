@@ -116,5 +116,57 @@ class AllowKeywords(unittest.TestCase):
             "Dark Charizard 21/82 Team Rocket PSA 8", entry))
 
 
+
+PALDEA_KARP = {
+    "name": "Magikarp",
+    "set": "Paldea Evolved",
+    "set_aliases": ["Paldea Evolved"],
+    "number": "203/193",
+    "language": "English",
+    "product_url": "https://www.pricecharting.com/game/pokemon-paldea-evolved/magikarp-203",
+}
+
+NEO_LUGIA = {
+    "name": "Lugia",
+    "set": "Neo Genesis",
+    "set_aliases": ["Neo Genesis"],
+    "number": "9/111",
+    "language": "English",
+    "product_url": "https://www.pricecharting.com/game/pokemon-neo-genesis/lugia-9",
+}
+
+
+class ReprintAndEditionTitles(unittest.TestCase):
+    def test_30th_classic_magikarp_rejected(self):
+        title = "Magikarp 203/193 2026 30th Celebration Classic - Paldea Evolved TAG 10"
+        self.assertFalse(listing_matches(title, PALDEA_KARP))
+
+    def test_30th_classic_charizard_rejected(self):
+        title = "Charizard 2026 Pokémon TCG 30th Classic Base Set #4/102 Holo English TAG 10"
+        self.assertFalse(listing_matches(title, BASE_ZARD))
+
+    def test_celebrations_2021_charizard_rejected(self):
+        self.assertFalse(listing_matches(
+            "2021 Pokemon Celebrations Charizard 4/102 PSA 10", BASE_ZARD))
+
+    def test_ksa_reprint_rejected(self):
+        self.assertFalse(listing_matches(
+            "Charizard 4/102 Base Set KSA TAG 10", BASE_ZARD))
+
+    def test_genuine_paldea_magikarp_accepted(self):
+        title = "Paldea Evolved Magikarp 203/193 IR PSA 9"
+        self.assertTrue(listing_matches(title, PALDEA_KARP))
+
+    def test_genuine_unlimited_lugia_accepted(self):
+        title = "Pokemon Lugia Neo Genesis Unlimited Holo Rare 9/111 BGS 8"
+        self.assertTrue(listing_matches(title, NEO_LUGIA))
+        self.assertEqual(parse_grade(title), ("BGS", 8.0))
+
+    def test_1st_edition_lugia_still_rejected_for_unlimited_target(self):
+        # Watchlist product is the generic/unlimited PC page; 1st Ed is a different card.
+        self.assertFalse(listing_matches(
+            "Pokemon Lugia Neo Genesis 1st Edition Holo Rare 9/111 BGS 8", NEO_LUGIA))
+
+
 if __name__ == "__main__":
     unittest.main()

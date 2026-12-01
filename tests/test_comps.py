@@ -81,5 +81,80 @@ class CompSnapshot(unittest.TestCase):
         self.assertEqual(fair_value(PROD, 8.0, "PSA", cfg)[0], 182.5)  # median of 6 PSA 8s
 
 
+
+LUGIA_PROD = {
+    "guide": {"Grade 8": 1303.0},
+    "pop": {},
+    "comps": {
+        "Grade 8": [
+            {"date": "2026-11-12", "title": "Lugia Neo Genesis Unlimited Holo 9/111 BGS 8", "price": 651},
+            {"date": "2026-11-20", "title": "Lugia Neo Genesis Unlimited Holo 9/111 BGS 8", "price": 735},
+            {"date": "2026-10-20", "title": "Lugia Neo Genesis 1st Edition 9/111 BGS 8", "price": 2100},
+            {"date": "2026-10-15", "title": "Lugia Neo Genesis 1st Edition Holo BGS 8", "price": 2550},
+            {"date": "2026-11-01", "title": "Lugia Neo Genesis Holo Rare 9/111 BGS 8", "price": 700},
+        ],
+    },
+}
+
+KARP_PROD = {
+    "guide": {"TAG 10": 3625.0},
+    "pop": {},
+    "comps": {
+        "TAG 10": [
+            {"date": "2026-11-10", "title": "Paldea Evolved Magikarp 203/193 TAG 10", "price": 2285},
+            {"date": "2026-10-20", "title": "Paldea Evolved Magikarp 203/193 IR TAG 10", "price": 3750},
+            {"date": "2026-11-22", "title": "2026 30th Celebration Classic Magikarp 203/193 TAG 10", "price": 190},
+        ],
+    },
+}
+
+FV_CFG = {"comp_max_age_days": 100000, "comp_sample": 8, "min_comps": 2,
+          "grader_guide_haircut": {"BGS": 0.85, "TAG": 1.0, "PSA": 1.0, "OTHER": 0.6}}
+
+LISTING_LUGIA_UNL = "Pokemon Lugia Neo Genesis Unlimited Holo Rare 9/111 BGS 8"
+LISTING_KARP_30TH = "Magikarp 203/193 2026 30th Celebration Classic - Paldea Evolved TAG 10"
+LISTING_KARP_ORIG = "Paldea Evolved Magikarp 203/193 Illustration Rare TAG 10"
+
+
+class EditionAndReprintComps(unittest.TestCase):
+    def test_unlimited_lugia_not_priced_off_1st_edition(self):
+        fv, basis, n = fair_value(LUGIA_PROD, 8.0, "BGS", FV_CFG, listing_title=LISTING_LUGIA_UNL)
+        # Unlimited 651, 735 plus unmarked 700 -> median 700, not the 1st Ed 2100s
+        self.assertEqual(n, 3)
+        self.assertEqual(fv, 700)
+        self.assertTrue(basis.startswith("high:"))
+        snap = comp_snapshot(LUGIA_PROD, 8.0, "BGS", listing_title=LISTING_LUGIA_UNL)
+        titles = [c["title"] for c in snap["own_comps"]]
+        self.assertEqual(len(titles), 3)
+        self.assertTrue(all("1st" not in t and "Edition" not in t for t in titles))
+
+    def test_original_magikarp_excludes_30th_reprint_comps(self):
+        fv, basis, n = fair_value(KARP_PROD, 10.0, "TAG", FV_CFG, listing_title=LISTING_KARP_ORIG)
+        self.assertEqual(n, 2)
+        self.assertEqual(fv, 3017.5)  # median of 2285 and 3750, not 190
+        snap = comp_snapshot(KARP_PROD, 10.0, "TAG", listing_title=LISTING_KARP_ORIG)
+        self.assertEqual(len(snap["own_comps"]), 2)
+        self.assertTrue(all("30th" not in c["title"] for c in snap["own_comps"]))
+
+    def test_shadowless_comp_does_not_inflate_unlimited_or_unmarked(self):
+        prod = {
+            "guide": {"Grade 7": 100.0},
+            "pop": {},
+            "comps": {"Grade 7": [
+                {"date": "2026-11-01", "title": "Venusaur Base Set Unlimited PSA 7", "price": 80},
+                {"date": "2026-11-02", "title": "Venusaur Base Set Unlimited PSA 7", "price": 90},
+                {"date": "2026-11-03", "title": "Venusaur Base Set Shadowless PSA 7", "price": 400},
+            ]},
+        }
+        listing = "Venusaur Base Set Unlimited 15/102 PSA 7"
+        fv, _, n = fair_value(prod, 7.0, "PSA", FV_CFG, listing_title=listing)
+        self.assertEqual(n, 2)
+        self.assertEqual(fv, 85)
+        # Unmarked listing also must not use the Shadowless sale
+        fv2, _, n2 = fair_value(prod, 7.0, "PSA", FV_CFG, listing_title="Venusaur Base Set 15/102 PSA 7")
+        self.assertEqual(n2, 2)
+        self.assertEqual(fv2, 85)
+
+
 if __name__ == "__main__":
     unittest.main()

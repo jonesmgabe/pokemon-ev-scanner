@@ -6,6 +6,7 @@ that exact card."""
 from __future__ import annotations
 import base64, os, re
 import requests
+from scanner.titles import is_reprint
 
 TOKEN_URL = "https://api.ebay.com/identity/v1/oauth2/token"
 SEARCH_URL = "https://api.ebay.com/buy/browse/v1/item_summary/search"
@@ -90,6 +91,9 @@ def listing_matches(title: str, entry: dict) -> bool:
         " ".join(aliases),
         " ".join(entry.get("allow_keywords") or []),
     ])
+    # Skip 30th / Celebrations / KSA reprints unless the watchlist target is itself a reprint.
+    if is_reprint(title) and not is_reprint(allow_blob):
+        return False
     for pat in _REJECT_PATTERNS:
         if re.search(pat, title, re.I) and not re.search(pat, allow_blob, re.I):
             return False

@@ -6,6 +6,7 @@ from __future__ import annotations
 import html, json, re, statistics, time
 from datetime import date, datetime, timedelta
 import requests
+from scanner.titles import title_compatible
 
 BASE = "https://www.pricecharting.com"
 UA = "Mozilla/5.0 (compatible; pokemon-ev-scanner/1.0; +https://jonesmgabe.github.io/pokemon-ev-scanner/)"
@@ -114,17 +115,27 @@ def _gs(grade):
     return str(int(grade)) if grade == int(grade) else str(grade)
 
 
-def fair_value(prod, grade, grader, cfg, variant=""):
+def _compat(listing_title, row):
+    """Drop comps whose title is a reprint/edition mismatch for this listing."""
+    return title_compatible(listing_title or "", row.get("title") or "")
+
+
+def fair_value(prod, grade, grader, cfg, variant="", listing_title=""):
     """Median of recent same-grader, same-grade sold comps (PriceCharting's eBay
     completed sales); fallback = PriceCharting guide (x grader haircut for the
     all-grader 1-9.5 guides). Half grades other than 9.5 have no own tab or guide:
-    they are valued only from exact-grade comps inside the whole-grade tab."""
+    they are valued only from exact-grade comps inside the whole-grade tab.
+
+    listing_title, when provided, filters out reprint sales (30th / Celebrations)
+    and conflicting vintage editions (1st Edition / Shadowless vs Unlimited).
+    """
     cutoff = (date.today() - timedelta(days=cfg["comp_max_age_days"])).isoformat()
     gr = grader if grader in GRADERS else None
     if grade == 10:
         if not gr: return None, "no value data", 0
         lab = f"{gr} 10" + (f" {variant}" if variant else "")
-        rows = [r for r in prod["comps"].get(lab, []) if r["date"] >= cutoff][: cfg["comp_sample"]]
+        rows = [r for r in prod["comps"].get(lab, [])
+                if r["date"] >= cutoff and _compat(listing_title, r)][: cfg["comp_sample"]]
         if len(rows) >= cfg["min_comps"]:
             return round(statistics.median(r["price"] for r in rows), 2), f"high: median of {len(rows)} {lab} sold comps", len(rows)
         gv = prod["guide"].get(lab)
@@ -133,7 +144,8 @@ def fair_value(prod, grade, grader, cfg, variant=""):
         return None, "no value data", 0
     gs = _gs(grade)
     tab = f"Grade {gs}" if grade in (9.5,) or grade == int(grade) else f"Grade {int(grade)}"
-    rows = [r for r in prod["comps"].get(tab, []) if r["date"] >= cutoff]
+    rows = [r for r in prod["comps"].get(tab, [])
+            if r["date"] >= cutoff and _compat(listing_title, r)]
     pat = re.compile(rf"\b{gr}\s*(?:[A-Z-]+\s+)?{re.escape(gs)}(?![.\d])") if gr else None
     same = [r for r in rows if pat and pat.search(r["title"].upper().replace("BECKETT", "BGS"))][: cfg["comp_sample"]]
     if len(same) >= cfg["min_comps"]:
@@ -188,7 +200,7 @@ def _title_matches_grader_grade(title, grader, grade, variant=""):
     return True
 
 
-def _rows_for(prod, grade, grader, variant=""):
+def _rows_for(prod, grade, grader, variant="", listing_title=""):
     """Sold rows for one grader/grade/variant from already-fetched product comps."""
     gr = _norm_grader(grader)
     if grade == 10:
@@ -200,10 +212,11 @@ def _rows_for(prod, grade, grader, variant=""):
         if not rows and variant:
             rows = [r for r in prod.get("comps", {}).get(f"{gr} 10", [])
                     if variant.lower() in (r.get("title") or "").lower()]
-        return rows
-    tab = _grade_tab(grade)
-    rows = prod.get("comps", {}).get(tab, [])
-    return [r for r in rows if _title_matches_grader_grade(r.get("title", ""), gr, grade, variant)]
+    else:
+        tab = _grade_tab(grade)
+        rows = prod.get("comps", {}).get(tab, [])
+        rows = [r for r in rows if _title_matches_grader_grade(r.get("title", ""), gr, grade, variant)]
+    return [r for r in rows if _compat(listing_title, r)]
 
 
 def _sale_dict(r):
@@ -213,15 +226,16 @@ def _sale_dict(r):
     return out
 
 
-def comp_snapshot(prod, grade, grader, variant="", own_n=5, peer_n=3):
+def comp_snapshot(prod, grade, grader, variant="", own_n=5, peer_n=3, listing_title=""):
     """Build own_comps + peer_comps from already-fetched PriceCharting sold data.
 
     own_comps: up to own_n most recent same grader+grade(+variant) sales.
     peer_comps: for each other peer grader at the same numeric grade, up to peer_n
     most recent sales plus that grader's median (no extra HTTP).
+    listing_title filters reprint and conflicting vintage-edition comps.
     """
     gr = _norm_grader(grader)
-    own_rows = _rows_for(prod, grade, gr, variant)[:own_n]
+    own_rows = _rows_for(prod, grade, gr, variant, listing_title=listing_title)[:own_n]
     own_comps = [_sale_dict(r) for r in own_rows]
 
     peer_comps = []
@@ -229,7 +243,7 @@ def comp_snapshot(prod, grade, grader, variant="", own_n=5, peer_n=3):
         if other == gr:
             continue
         # Peers: same numeric grade; do not require the steal's 10-variant
-        rows = _rows_for(prod, grade, other, variant="")  # peers: same numeric grade only
+        rows = _rows_for(prod, grade, other, variant="", listing_title=listing_title)
         if not rows:
             continue
         sample = rows[:peer_n]

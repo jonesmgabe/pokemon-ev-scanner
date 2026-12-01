@@ -8,6 +8,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 import requests
 from scanner import pricecharting as pcm, ebay
+from scanner.titles import is_reprint
 
 ROOT = Path(__file__).resolve().parent
 ET = ZoneInfo("America/New_York")
@@ -21,7 +22,12 @@ def evaluate(src, card, set_, grader, grade, price, link, prod, cfg, extra=None,
     except (TypeError, ValueError):
         return None
     if grade is None or not (cfg["min_grade"] <= grade <= cfg["max_grade"]): return None
-    fv, basis, ncomps = pcm.fair_value(prod, grade, grader, cfg, variant)
+    listing_title = (extra or {}).get("listing_title") or ""
+    # Reprints that share a collector number with the original are not priced
+    # against the original product; skip them (no separate reprint watchlist).
+    if is_reprint(listing_title):
+        return None
+    fv, basis, ncomps = pcm.fair_value(prod, grade, grader, cfg, variant, listing_title=listing_title)
     if not fv or fv < cfg["min_fair_value"]: return None
     pop = pcm.pop_for(prod, grade, grader, variant)
     if pop is not None and pop > cfg["max_pop"]: return None
@@ -29,7 +35,7 @@ def evaluate(src, card, set_, grader, grade, price, link, prod, cfg, extra=None,
     item = {"id": hashlib.sha1(f"{src}|{link}|{price}".encode()).hexdigest()[:16], "source": src, "card": card, "set": set_,
             "grader": grader or "?", "grade": grade, "variant": variant, "pop": pop, "list_price": price, "fair_value": fv,
             "discount_pct": disc, "confidence": basis.split(":")[0], "fair_value_basis": basis, "comps_used": ncomps, "link": link}
-    item.update(pcm.comp_snapshot(prod, grade, grader, variant))
+    item.update(pcm.comp_snapshot(prod, grade, grader, variant, listing_title=listing_title))
     item.update(extra or {})
     return item if disc >= cfg["min_discount_pct"] else None
 
@@ -48,8 +54,9 @@ def scan(cfg):
                     d = pc.offer_detail(o["offer_url"])
                     if not d["product_url"] or "InStock" not in d["availability"]: continue
                     prod = pc.product(d["product_url"])
+                    listing_title = f'{o["card"]} {o["set"]} {o.get("label") or ""}'.strip()
                     s = evaluate("PriceCharting Marketplace", o["card"], o["set"], d["grader"], grade, o["price"],
-                                 o["offer_url"], prod, cfg, {"cert": d["cert"], "price_includes_shipping": o["shipping_included"], "comps_url": d["product_url"]}, pcm.variant_from_label(o["label"]))
+                                 o["offer_url"], prod, cfg, {"cert": d["cert"], "price_includes_shipping": o["shipping_included"], "comps_url": d["product_url"], "listing_title": listing_title}, pcm.variant_from_label(o["label"]))
                     if s: steals.append(s)
                 except Exception as e:
                     print("offer error", o["offer_url"], e, file=sys.stderr)

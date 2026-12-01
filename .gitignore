@@ -1,2 +1,5 @@
 site/
 __pycache__/
+alerted_ids.json
+alerted_links.json
+alerted_prices.json
