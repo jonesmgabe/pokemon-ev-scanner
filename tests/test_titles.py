@@ -17,6 +17,13 @@ class ReprintDetect(unittest.TestCase):
         self.assertTrue(is_reprint("2021 Pokemon Celebrations Charizard 4/102 PSA 10"))
         self.assertTrue(is_reprint("Charizard 4/102 Base Set KSA TAG 10"))
         self.assertTrue(is_reprint("Pokemon Celebrations Classic Collection Charizard 4/102 PSA 10"))
+        # Abbreviated seller shorthand seen on a Venusaur BGS 9 sold comp
+        self.assertTrue(is_reprint(
+            "VENUSAUR HOLO POKEMON CELEB CLSC COLL. HOLOFOIL BASE SET EN 2021 15/102 BGS 9"))
+        # Bare 2021 on a real 2021 set must not be treated as a Celebrations reprint
+        self.assertFalse(is_reprint(
+            "2021 Pokemon Japanese Houndoom FA Single Strike Master #089 PSA 10"))
+
 
     def test_genuine_originals_are_not_reprints(self):
         self.assertFalse(is_reprint(LUGIA_UNL))

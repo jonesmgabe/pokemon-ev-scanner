@@ -17,15 +17,16 @@ import re
 _REPRINT_RE = re.compile(
     r"""
     \b30th\b
-    | \bcelebrations?\b
+    | \bceleb(?:ration)?s?\b
     | \bksa\b
-    | \bclassic\s*collection\b
+    | \bclsc\s*coll(?:ection)?\b
+    | \bclassic\s*coll(?:ection)?\b
     | \b30th\s+classic\b
     | \bclassic\s+base\s+set\b
     | \b2026\b.{0,80}\bclassic\b
     | \bclassic\b.{0,80}\b2026\b
-    | \b2021\b.{0,60}\bcelebrations?\b
-    | \bcelebrations?\b.{0,60}\b2021\b
+    | \b2021\b.{0,80}\b(?:celeb(?:ration)?s?|clsc|classic)\b
+    | \b(?:celeb(?:ration)?s?|clsc|classic)\b.{0,80}\b2021\b
     """,
     re.IGNORECASE | re.VERBOSE,
 )
